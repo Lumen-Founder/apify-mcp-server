@@ -141,6 +141,19 @@ export const actorInfoSchema = {
         },
         modifiedAt: { type: 'string', description: 'Last modification date' },
         isDeprecated: { type: 'boolean', description: 'Whether the Actor is deprecated' },
+        inputFields: {
+            type: 'array' as const,
+            items: {
+                type: 'object' as const,
+                properties: {
+                    name: { type: 'string', description: 'Input field name' },
+                    type: { type: 'string', description: 'Input field type' },
+                    required: { type: 'boolean', description: 'Whether the field is required' },
+                },
+                required: ['name', 'type', 'required'],
+            },
+            description: 'Input field summaries (name, type, required). Uses raw property keys for LLM consumption.',
+        },
     },
     // Note: `pricing` is not required. openai/fetch-actor-details intentionally omits it from
     // `actorInfo` so the widget's tier-aware pricing (under `actorDetails.actorInfo.currentPricingInfo`)

@@ -14,6 +14,7 @@ import { MOCK_STORE_ACTOR, SEARCH_KEYWORDS, stubInternalToolArgs } from './tools
  */
 vi.mock('../../src/utils/actor_search.js', () => ({
     searchAndFilterActors: vi.fn(),
+    fetchInputFieldsForActors: vi.fn().mockResolvedValue(new Map()),
 }));
 
 vi.mock('../../src/utils/userid_cache.js', () => ({

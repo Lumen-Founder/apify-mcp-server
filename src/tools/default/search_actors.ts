@@ -2,7 +2,7 @@ import dedent from 'dedent';
 
 import { HelperTools } from '../../const.js';
 import type { InternalToolArgs, ToolEntry } from '../../types.js';
-import { searchAndFilterActors } from '../../utils/actor_search.js';
+import { fetchInputFieldsForActors, searchAndFilterActors } from '../../utils/actor_search.js';
 import { buildMCPResponse } from '../../utils/mcp.js';
 import { getUserInfoCached } from '../../utils/userid_cache.js';
 import {
@@ -39,7 +39,8 @@ export const defaultSearchActors: ToolEntry = Object.freeze({
             return buildSearchActorsEmptyResponse(parsed.keywords);
         }
 
-        const { actorCardText, actorCardStructured } = buildSearchActorsResult(actors, userPlanTier);
+        const inputFieldsMap = await fetchInputFieldsForActors(actors, apifyClient);
+        const { actorCardText, actorCardStructured } = buildSearchActorsResult(actors, userPlanTier, inputFieldsMap);
         const structuredContent = {
             actors: actorCardStructured,
             query: parsed.keywords,

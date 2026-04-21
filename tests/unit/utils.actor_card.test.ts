@@ -2,7 +2,7 @@ import type { Actor } from 'apify-client';
 import { describe, expect, it } from 'vitest';
 
 import type { ActorStoreList } from '../../src/types.js';
-import { formatActorToActorCard, formatActorToStructuredCard } from '../../src/utils/actor_card.js';
+import { DEFAULT_CARD_OPTIONS, formatActorToActorCard, formatActorToStructuredCard } from '../../src/utils/actor_card.js';
 
 // Mock Actor data for testing (based on real apify/rag-web-browser Actor)
 const mockActor: Actor = {
@@ -572,5 +572,44 @@ describe('formatActorToStructuredCard', () => {
             expect(result.developer.username).toBe('');
             expect(result.modifiedAt).toBeUndefined();
         });
+    });
+
+    describe('inputFields', () => {
+        const mockInputFields = [
+            { name: 'url', type: 'string', required: true },
+            { name: 'maxResults', type: 'number', required: false },
+        ];
+
+        it('should include inputFields in structured card when provided', () => {
+            const result = formatActorToStructuredCard(mockActor, { ...DEFAULT_CARD_OPTIONS, inputFields: mockInputFields });
+            expect(result.inputFields).toEqual(mockInputFields);
+        });
+
+        it('should not include inputFields when not provided', () => {
+            const result = formatActorToStructuredCard(mockActor);
+            expect(result.inputFields).toBeUndefined();
+        });
+    });
+});
+
+describe('formatActorToActorCard inputFields', () => {
+    const mockInputFields = [
+        { name: 'url', type: 'string', required: true },
+        { name: 'maxResults', type: 'number', required: false },
+    ];
+
+    it('should render input fields line with TypeScript-like syntax', () => {
+        const result = formatActorToActorCard(mockActor, { ...DEFAULT_CARD_OPTIONS, inputFields: mockInputFields });
+        expect(result).toContain('- **Input fields:** url: string, maxResults?: number');
+    });
+
+    it('should not render input fields line when not provided', () => {
+        const result = formatActorToActorCard(mockActor);
+        expect(result).not.toContain('Input fields');
+    });
+
+    it('should not render input fields line for empty array', () => {
+        const result = formatActorToActorCard(mockActor, { ...DEFAULT_CARD_OPTIONS, inputFields: [] });
+        expect(result).not.toContain('Input fields');
     });
 });

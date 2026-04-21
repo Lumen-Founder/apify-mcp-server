@@ -573,6 +573,12 @@ export type ActorsMcpServerOptions = {
     uiMode?: UiMode;
 }
 
+export type ActorInputField = {
+    name: string;
+    type: string;
+    required: boolean;
+};
+
 export type StructuredActorCard = {
     title?: string;
     url: string;
@@ -599,6 +605,7 @@ export type StructuredActorCard = {
     };
     modifiedAt?: string;
     isDeprecated: boolean;
+    inputFields?: ActorInputField[];
 }
 
 /**
@@ -623,6 +630,13 @@ export type ActorCardOptions = {
      * false/undefined → keep the full tiered matrix (fetch-actor-details).
      */
     simplifyPricingForUserTier?: boolean;
+    /**
+     * Input field summaries to include in the card (name, type, required).
+     * This is actor-specific enrichment data fetched from the Actor's build definition,
+     * not a display toggle. Uses raw property keys (not titles) since the primary
+     * consumer is an LLM that needs exact keys to construct valid Actor input JSON.
+     */
+    inputFields?: ActorInputField[];
 }
 
 /**

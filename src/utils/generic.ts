@@ -105,3 +105,41 @@ export function isValidHttpUrl(urlString: string): boolean {
         return false;
     }
 }
+
+/**
+ * Run async tasks with bounded concurrency using a semaphore pattern.
+ * All tasks are started eagerly but at most `concurrency` run in parallel.
+ * Failures in individual tasks do not abort others (uses Promise.allSettled).
+ */
+export async function runWithConcurrency<T>(
+    items: T[],
+    concurrency: number,
+    fn: (item: T) => Promise<void>,
+): Promise<void> {
+    if (concurrency < 1) throw new Error(`runWithConcurrency: concurrency must be >= 1, got ${concurrency}`);
+    if (items.length === 0) return;
+
+    const semaphore = { active: 0, queue: [] as (() => void)[] };
+    const acquire = async () => new Promise<void>((res) => {
+        if (semaphore.active < concurrency) {
+            semaphore.active++;
+            res();
+        } else {
+            semaphore.queue.push(() => { semaphore.active++; res(); });
+        }
+    });
+    const release = () => {
+        semaphore.active--;
+        const next = semaphore.queue.shift();
+        if (next) next();
+    };
+
+    await Promise.allSettled(items.map(async (item) => {
+        await acquire();
+        try {
+            await fn(item);
+        } finally {
+            release();
+        }
+    }));
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseBooleanOrNull } from '@apify/utilities';
 
-import { getValuesByDotKeys, isValidHttpUrl, parseCommaSeparatedList, parseQueryParamList } from '../../src/utils/generic.js';
+import { getValuesByDotKeys, isValidHttpUrl, parseCommaSeparatedList, parseQueryParamList, runWithConcurrency } from '../../src/utils/generic.js';
 
 describe('getValuesByDotKeys', () => {
     it('should get value for a key without dot', () => {
@@ -205,5 +205,22 @@ describe('parseBooleanOrNull', () => {
         expect(parseBooleanOrNull('maybe')).toBeNull();
         expect(parseBooleanOrNull('on')).toBeNull();
         expect(parseBooleanOrNull('off')).toBeNull();
+    });
+});
+
+describe('runWithConcurrency', () => {
+    it('processes all items', async () => {
+        const results: number[] = [];
+        await runWithConcurrency([1, 2, 3], 2, async (n) => { results.push(n); });
+        expect(results.sort()).toEqual([1, 2, 3]);
+    });
+
+    it('returns immediately for empty items', async () => {
+        await runWithConcurrency([], 5, async () => { throw new Error('should not run'); });
+    });
+
+    it('throws on concurrency < 1', async () => {
+        // eslint-disable-next-line @typescript-eslint/no-empty-function
+        await expect(runWithConcurrency([1], 0, async () => {})).rejects.toThrow('concurrency must be >= 1');
     });
 });

@@ -217,6 +217,12 @@ export function formatActorToActorCard(
             markdownLines.push('\n>This Actor is deprecated and may not be maintained anymore.');
         }
     }
+    if (options.inputFields?.length) {
+        const fields = options.inputFields
+            .map((f) => `${f.name}${f.required ? '' : '?'}: ${f.type}`)
+            .join(', ');
+        markdownLines.push(`- **Input fields:** ${fields}`);
+    }
     return markdownLines.join('\n');
 }
 
@@ -249,6 +255,7 @@ export function formatActorToStructuredCard(
         rating: data.rating,
         modifiedAt: data.modifiedAt,
         isDeprecated: data.isDeprecated,
+        inputFields: options.inputFields,
     };
 }
 

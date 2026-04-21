@@ -102,6 +102,9 @@ export const MCP_SERVER_CACHE_MAX_SIZE = 500;
 export const MCP_SERVER_CACHE_TTL_SECS = 30 * 60; // 30 minutes
 export const USER_CACHE_MAX_SIZE = 200;
 export const USER_CACHE_TTL_SECS = 60 * 60; // 1 hour
+export const INPUT_SCHEMA_FETCH_CONCURRENCY = 10;
+/** Max input fields to show in search results when no sectionCaption grouping exists. */
+export const INPUT_FIELDS_FALLBACK_LIMIT = 10;
 
 export const ACTOR_PRICING_MODEL = {
     /** Rental Actors */

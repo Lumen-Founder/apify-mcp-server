@@ -4,7 +4,7 @@ import { HelperTools } from '../../const.js';
 import { getWidgetConfig, WIDGET_URIS } from '../../resources/widgets.js';
 import type { InternalToolArgs, ToolEntry } from '../../types.js';
 import { formatActorForWidget, type WidgetActor } from '../../utils/actor_card.js';
-import { searchAndFilterActors } from '../../utils/actor_search.js';
+import { fetchInputFieldsForActors, searchAndFilterActors } from '../../utils/actor_search.js';
 import { buildMCPResponse } from '../../utils/mcp.js';
 import { getUserInfoCached } from '../../utils/userid_cache.js';
 import { buildSearchActorsEmptyResponse, buildSearchActorsResult, searchActorsArgsSchema, searchActorsMetadata } from '../core/search_actors_common.js';
@@ -36,7 +36,8 @@ export const openaiSearchActors: ToolEntry = Object.freeze({
             return buildSearchActorsEmptyResponse(parsed.keywords);
         }
 
-        const { actorCardText, actorCardStructured } = buildSearchActorsResult(actors, userPlanTier);
+        const inputFieldsMap = await fetchInputFieldsForActors(actors, apifyClient);
+        const { actorCardText, actorCardStructured } = buildSearchActorsResult(actors, userPlanTier, inputFieldsMap);
         const structuredContent: {
             actors: typeof actorCardStructured;
             query: string;
