@@ -8,7 +8,7 @@ import { ApifyClient } from '../apify_client.js';
 import { ACTOR_PRICING_MODEL, INPUT_FIELDS_FALLBACK_LIMIT, INPUT_SCHEMA_FETCH_CONCURRENCY } from '../const.js';
 import type { PaymentProvider } from '../payments/types.js';
 import { actorDefinitionPrunedCache, inputFieldsCache } from '../state.js';
-import type { ActorInputField, ActorInputSchema, ActorStoreList } from '../types.js';
+import type { ActorInputFieldsSummary, ActorInputSchema, ActorStoreList } from '../types.js';
 import { runWithConcurrency } from './generic.js';
 import { logHttpError } from './logging.js';
 
@@ -99,7 +99,7 @@ export function filterRentalActors(
  * We return only the first section to keep search results compact.
  * Fallback: if no sectionCaption exists, cap at INPUT_FIELDS_FALLBACK_LIMIT fields.
  */
-export function extractInputFields(input: ActorInputSchema): ActorInputField[] {
+export function extractInputFields(input: ActorInputSchema): ActorInputFieldsSummary {
     const entries = Object.entries(input.properties ?? {});
     const requiredSet = new Set(input.required ?? []);
 
@@ -113,11 +113,14 @@ export function extractInputFields(input: ActorInputSchema): ActorInputField[] {
         ? entries.slice(0, firstSectionIdx)
         : entries.slice(0, INPUT_FIELDS_FALLBACK_LIMIT);
 
-    return selectedEntries.map(([name, prop]) => ({
-        name,
-        type: prop.type ?? 'unknown',
-        required: requiredSet.has(name),
-    }));
+    return {
+        fields: selectedEntries.map(([name, prop]) => ({
+            name,
+            type: prop.type ?? 'unknown',
+            required: requiredSet.has(name),
+        })),
+        totalCount: entries.length,
+    };
 }
 
 /**
@@ -125,7 +128,7 @@ export function extractInputFields(input: ActorInputSchema): ActorInputField[] {
  * Checks actorDefinitionPrunedCache for a cached definition with input schema.
  * Returns null on cache miss.
  */
-function getCachedInputFields(fullName: string): ActorInputField[] | null {
+function getCachedInputFields(fullName: string): ActorInputFieldsSummary | null {
     // Check dedicated input fields cache first
     const cached = inputFieldsCache.get(fullName);
     if (cached) return cached;
@@ -133,9 +136,9 @@ function getCachedInputFields(fullName: string): ActorInputField[] | null {
     // Fall back to full actor definition cache (populated by fetch-actor-details / call-actor)
     const cachedDef = actorDefinitionPrunedCache.get(fullName);
     if (cachedDef?.definition?.input) {
-        const fields = extractInputFields(cachedDef.definition.input);
-        inputFieldsCache.set(fullName, fields);
-        return fields;
+        const summary = extractInputFields(cachedDef.definition.input);
+        inputFieldsCache.set(fullName, summary);
+        return summary;
     }
     return null;
 }
@@ -147,15 +150,15 @@ function getCachedInputFields(fullName: string): ActorInputField[] | null {
 async function fetchInputFieldsForActor(
     fullName: string,
     apifyClient: ApifyClient,
-): Promise<ActorInputField[] | null> {
+): Promise<ActorInputFieldsSummary | null> {
     try {
         const buildClient = await apifyClient.actor(fullName).defaultBuild();
         const build = await buildClient.get();
         if (build?.actorDefinition?.input) {
             const input = build.actorDefinition.input as ActorInputSchema;
-            const fields = extractInputFields(input);
-            inputFieldsCache.set(fullName, fields);
-            return fields;
+            const summary = extractInputFields(input);
+            inputFieldsCache.set(fullName, summary);
+            return summary;
         }
         return null;
     } catch (error) {
@@ -167,13 +170,13 @@ async function fetchInputFieldsForActor(
 /**
  * Fetch input schemas for a list of actors with bounded concurrency.
  * Checks caches for hits, fetches misses from API.
- * Returns a Map<actorFullName, ActorInputField[]>.
+ * Returns a Map<actorFullName, ActorInputFieldsSummary>.
  */
 export async function fetchInputFieldsForActors(
     actors: ActorStoreList[],
     apifyClient: ApifyClient,
-): Promise<Map<string, ActorInputField[]>> {
-    const result = new Map<string, ActorInputField[]>();
+): Promise<Map<string, ActorInputFieldsSummary>> {
+    const result = new Map<string, ActorInputFieldsSummary>();
 
     // Resolve cache hits first
     const toFetch: { fullName: string }[] = [];
@@ -189,9 +192,9 @@ export async function fetchInputFieldsForActors(
 
     // Fetch cache misses with bounded concurrency
     await runWithConcurrency(toFetch, INPUT_SCHEMA_FETCH_CONCURRENCY, async ({ fullName }) => {
-        const fields = await fetchInputFieldsForActor(fullName, apifyClient);
-        if (fields) {
-            result.set(fullName, fields);
+        const summary = await fetchInputFieldsForActor(fullName, apifyClient);
+        if (summary) {
+            result.set(fullName, summary);
         }
     });
 

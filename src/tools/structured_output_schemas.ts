@@ -154,6 +154,11 @@ export const actorInfoSchema = {
             },
             description: 'Input field summaries (name, type, required). Uses raw property keys for LLM consumption.',
         },
+        totalInputFields: {
+            type: 'number',
+            description: 'Total number of input fields. May be larger than inputFields array'
+                + ' when truncated to show only the main section.',
+        },
     },
     // Note: `pricing` is not required. openai/fetch-actor-details intentionally omits it from
     // `actorInfo` so the widget's tier-aware pricing (under `actorDetails.actorInfo.currentPricingInfo`)

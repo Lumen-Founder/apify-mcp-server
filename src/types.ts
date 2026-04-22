@@ -579,6 +579,11 @@ export type ActorInputField = {
     required: boolean;
 };
 
+export type ActorInputFieldsSummary = {
+    fields: ActorInputField[];
+    totalCount: number;
+};
+
 export type StructuredActorCard = {
     title?: string;
     url: string;
@@ -606,6 +611,7 @@ export type StructuredActorCard = {
     modifiedAt?: string;
     isDeprecated: boolean;
     inputFields?: ActorInputField[];
+    totalInputFields?: number;
 }
 
 /**
@@ -637,6 +643,7 @@ export type ActorCardOptions = {
      * consumer is an LLM that needs exact keys to construct valid Actor input JSON.
      */
     inputFields?: ActorInputField[];
+    totalInputFields?: number;
 }
 
 /**

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { HelperTools } from '../../const.js';
 import { getWidgetConfig, WIDGET_URIS } from '../../resources/widgets.js';
-import type { ActorInputField, ActorStoreList, HelperTool, StructuredActorCard, ToolInputSchema } from '../../types.js';
+import type { ActorInputFieldsSummary, ActorStoreList, HelperTool, StructuredActorCard, ToolInputSchema } from '../../types.js';
 import { DEFAULT_CARD_OPTIONS, formatActorToActorCard, formatActorToStructuredCard } from '../../utils/actor_card.js';
 import { compileSchema } from '../../utils/ajv.js';
 import { buildMCPResponse } from '../../utils/mcp.js';
@@ -124,17 +124,18 @@ export type SearchActorsResult = {
 export function buildSearchActorsResult(
     actors: ActorStoreList[],
     userTier: PricingTier,
-    inputFieldsMap?: Map<string, ActorInputField[]>,
+    inputFieldsMap?: Map<string, ActorInputFieldsSummary>,
 ): SearchActorsResult {
     const baseOptions = { ...DEFAULT_CARD_OPTIONS, userTier, simplifyPricingForUserTier: true };
     return {
         actorCardText: actors.map((actor) => {
-            const options = { ...baseOptions, inputFields: inputFieldsMap?.get(`${actor.username}/${actor.name}`) };
+            const summary = inputFieldsMap?.get(`${actor.username}/${actor.name}`);
+            const options = { ...baseOptions, inputFields: summary?.fields, totalInputFields: summary?.totalCount };
             return formatActorToActorCard(actor, options);
         }).join('\n\n'),
         actorCardStructured: actors.map((actor) => {
-            const options = { ...baseOptions, inputFields: inputFieldsMap?.get(`${actor.username}/${actor.name}`) };
-            return formatActorToStructuredCard(actor, options);
+            const summary = inputFieldsMap?.get(`${actor.username}/${actor.name}`);
+            return formatActorToStructuredCard(actor, baseOptions, summary);
         }),
     };
 }

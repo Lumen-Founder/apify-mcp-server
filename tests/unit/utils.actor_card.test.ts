@@ -581,8 +581,10 @@ describe('formatActorToStructuredCard', () => {
         ];
 
         it('should include inputFields in structured card when provided', () => {
-            const result = formatActorToStructuredCard(mockActor, { ...DEFAULT_CARD_OPTIONS, inputFields: mockInputFields });
+            const summary = { fields: mockInputFields, totalCount: 10 };
+            const result = formatActorToStructuredCard(mockActor, DEFAULT_CARD_OPTIONS, summary);
             expect(result.inputFields).toEqual(mockInputFields);
+            expect(result.totalInputFields).toBe(10);
         });
 
         it('should not include inputFields when not provided', () => {

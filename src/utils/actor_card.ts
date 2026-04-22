@@ -1,5 +1,5 @@
 import { APIFY_STORE_URL } from '../const.js';
-import type { Actor, ActorCardOptions, ActorStoreList, StructuredActorCard } from '../types.js';
+import type { Actor, ActorCardOptions, ActorInputFieldsSummary, ActorStoreList, StructuredActorCard } from '../types.js';
 import {
     getCurrentPricingInfo,
     type PricingInfo,
@@ -221,7 +221,9 @@ export function formatActorToActorCard(
         const fields = options.inputFields
             .map((f) => `${f.name}${f.required ? '' : '?'}: ${f.type}`)
             .join(', ');
-        markdownLines.push(`- **Input fields:** ${fields}`);
+        const total = options.totalInputFields ?? options.inputFields.length;
+        const suffix = total > options.inputFields.length ? ` (${options.inputFields.length} of ${total})` : '';
+        markdownLines.push(`- **Input fields${suffix}:** ${fields}`);
     }
     return markdownLines.join('\n');
 }
@@ -233,6 +235,7 @@ export function formatActorToActorCard(
 export function formatActorToStructuredCard(
     actor: Actor | ActorStoreList,
     options: ActorCardOptions = DEFAULT_CARD_OPTIONS,
+    inputFieldsSummary?: ActorInputFieldsSummary,
 ): StructuredActorCard {
     const data = extractActorData(actor, options);
     const userTier = options.userTier ?? 'FREE';
@@ -255,7 +258,8 @@ export function formatActorToStructuredCard(
         rating: data.rating,
         modifiedAt: data.modifiedAt,
         isDeprecated: data.isDeprecated,
-        inputFields: options.inputFields,
+        inputFields: inputFieldsSummary?.fields,
+        totalInputFields: inputFieldsSummary?.totalCount,
     };
 }
 
