@@ -7,7 +7,7 @@ import type { HelperTool } from '../../src/types.js';
 import { DEFAULT_CARD_OPTIONS, formatActorForWidget, formatActorToStructuredCard } from '../../src/utils/actor_card.js';
 import { searchAndFilterActors } from '../../src/utils/actor_search.js';
 import { getUserInfoCached } from '../../src/utils/userid_cache.js';
-import { MOCK_STORE_ACTOR, SEARCH_KEYWORDS, stubInternalToolArgs } from './tools.search_actors.fixtures.js';
+import { MOCK_STORE_ACTOR, MOCK_STORE_ACTOR_PAY_PER_EVENT, SEARCH_KEYWORDS, stubInternalToolArgs } from './tools.search_actors.fixtures.js';
 
 /**
  * OpenAI / UI mode: search-actors adds widgetActors and tool _meta for the Actor Search widget.
@@ -73,6 +73,31 @@ describe('search-actors with widget (openaiSearchActors)', () => {
 
         expect(_meta?.ui?.resourceUri).toBe(WIDGET_URIS.SEARCH_ACTORS);
         expect(_meta?.['openai/widgetDescription']).toContain('1 actors');
+    });
+
+    it('renders header and footer flush-left when Actor cards contain tab-indented pricing lines (#740)', async () => {
+        vi.mocked(searchAndFilterActors).mockResolvedValue([MOCK_STORE_ACTOR_PAY_PER_EVENT]);
+
+        const result = await (openaiSearchActors as HelperTool).call(stubInternalToolArgs({
+            keywords: SEARCH_KEYWORDS,
+            limit: 5,
+            offset: 0,
+        }));
+
+        const { content } = result as { content: { text: string }[] };
+        const { text } = content[0];
+
+        const markers = [
+            '# Search results:',
+            '- **Search query:**',
+            '- **Number of Actors found:**',
+            '# Actors:',
+            '## Choosing the right details tool:',
+            'IMPORTANT: You MUST',
+        ];
+        for (const marker of markers) {
+            expect(text).toMatch(new RegExp(`^${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'm'));
+        }
     });
 
     it('omits widget _meta when there are no results (same empty payload as default)', async () => {

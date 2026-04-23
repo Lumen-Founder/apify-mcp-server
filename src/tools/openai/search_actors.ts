@@ -61,7 +61,9 @@ export const openaiSearchActors: ToolEntry = Object.freeze({
         // Add widget-formatted actors for the interactive UI
         structuredContent.widgetActors = actors.map((actor) => formatActorForWidget(actor, userPlanTier));
 
-        const texts = [dedent`
+        // Keep `actorCardText` outside `dedent` — Actor cards may contain tab-indented
+        // lines (e.g., pay-per-event pricing) that corrupt dedent's indent detection.
+        const header = dedent`
             # Search results:
             - **Search query:** ${parsed.keywords}
             - **Number of Actors found:** ${actors.length}
@@ -71,9 +73,8 @@ export const openaiSearchActors: ToolEntry = Object.freeze({
             in your response.
 
             # Actors:
-
-            ${actorCardText}
-
+        `;
+        const footer = dedent`
             ## Choosing the right details tool:
             - Use ${HelperTools.ACTOR_GET_DETAILS} when the user wants to **browse or explore**
               Actors (e.g., "show me Google Maps scrapers", "find me a TikTok scraper", "what Actors
@@ -86,7 +87,8 @@ export const openaiSearchActors: ToolEntry = Object.freeze({
             IMPORTANT: You MUST always do a second search with broader, more generic keywords
             (e.g., just the platform name like "TikTok" instead of "TikTok posts") to make sure
             you haven't missed a better Actor.
-        `];
+        `;
+        const texts = [[header, actorCardText, footer].join('\n\n')];
 
         const widgetConfig = getWidgetConfig(WIDGET_URIS.SEARCH_ACTORS);
         return buildMCPResponse({

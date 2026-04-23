@@ -54,15 +54,16 @@ export const defaultSearchActors: ToolEntry = Object.freeze({
             `,
         };
 
-        const instructions = dedent`
+        // Keep `actorCardText` outside `dedent` — Actor cards may contain tab-indented
+        // lines (e.g., pay-per-event pricing) that corrupt dedent's indent detection.
+        const header = dedent`
             # Search results:
             - **Search query:** ${parsed.keywords}
             - **Number of Actors found:** ${actors.length}
 
             # Actors:
-
-            ${actorCardText}
-
+        `;
+        const footer = dedent`
             If you need more detailed information about any of these Actors, including their input
             schemas and usage instructions, use the ${HelperTools.ACTOR_GET_DETAILS} tool with the
             specific Actor name.
@@ -70,6 +71,7 @@ export const defaultSearchActors: ToolEntry = Object.freeze({
             (e.g., just the platform name like "TikTok" instead of "TikTok posts") to make sure
             you haven't missed a better Actor.
         `;
+        const instructions = [header, actorCardText, footer].join('\n\n');
         return buildMCPResponse({ texts: [instructions], structuredContent });
     },
 } as const);
